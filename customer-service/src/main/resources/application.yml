@@ -1,0 +1,44 @@
+
+spring:
+  application:
+    name: customer-service
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/customer_db
+    username: root
+    password: Anshrajput@69
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  config:
+    import: optional:configserver:http://localhost:8888
+
+  boot:
+    admin:
+      client:
+        url: http://localhost:2222
+        instance:
+          service-base-url: http://localhost:8081
+          management-url: http://localhost:8081/actuator
+          health-url: http://localhost:8081/actuator/health
+
+server:
+  port: 8081
+
+eureka:
+  instance:
+    hostname: localhost
+    prefer-ip-address: true
+
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
