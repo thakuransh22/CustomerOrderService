@@ -4,12 +4,15 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import jsp.customer_service.dto.CustomerRequest;
-import jsp.customer_service.dto.CustomerResponse;
+import jsp.customer_service.dto.request.CustomerRequest;
+import jsp.customer_service.dto.response.CustomerResponse;
 import jsp.customer_service.entity.Customer;
 import jsp.customer_service.mapper.CustomerMapper;
 import jsp.customer_service.repository.CustomerRepository;
 import jsp.customer_service.service.CustomerService;
+
+import jsp.customer_service.exception.CustomerNotFoundException;
+import jsp.customer_service.exception.DuplicateCustomerException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,7 +27,9 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerResponse registerCustomer(CustomerRequest request) {
 
         if (customerRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Customer email already exists");
+        	throw new DuplicateCustomerException(
+        		    "Customer email already exists"
+        		);
         }
 
         Customer customer = customerMapper.toEntity(request);
@@ -38,7 +43,9 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerResponse getCustomerById(Long id) {
 
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Customer not found with ID: " + id));
+        		.orElseThrow(() -> new CustomerNotFoundException(
+        			    "Customer not found with ID: " + id
+        			));
 
         return customerMapper.toResponse(customer);
     }
@@ -56,11 +63,15 @@ public class CustomerServiceImpl implements CustomerService {
     public CustomerResponse updateCustomer(Long id, CustomerRequest request) {
 
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Customer not found with ID: " + id));
+                .orElseThrow(() -> new CustomerNotFoundException(
+        			    "Customer not found with ID: " + id
+        			));
 
         if (!customer.getEmail().equals(request.getEmail())
                 && customerRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email is already used by another customer");
+            throw  new DuplicateCustomerException(
+            	    "Email is already used by another customer"
+            		);
         }
 
         customer.setName(request.getName());
@@ -77,7 +88,7 @@ public class CustomerServiceImpl implements CustomerService {
     public void deleteCustomer(Long id) {
 
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Customer not found with ID: " + id));
+                .orElseThrow(() -> new CustomerNotFoundException("Customer not found with ID: " + id));
 
         customerRepository.delete(customer);
     }

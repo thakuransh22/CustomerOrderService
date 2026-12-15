@@ -6,8 +6,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import jsp.customer_service.dto.CustomerRequest;
-import jsp.customer_service.dto.CustomerResponse;
+import jsp.customer_service.dto.request.CustomerRequest;
+import jsp.customer_service.dto.response.CustomerResponse;
 import jsp.customer_service.service.CustomerService;
 
 import jakarta.validation.Valid;

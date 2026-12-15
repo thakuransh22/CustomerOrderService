@@ -6,8 +6,9 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
+import jsp.order_service.exception.OrderNotFoundException;
+import jsp.order_service.exception.CustomerNotFoundException;
+import jsp.order_service.exception.InvalidOrderException;
 
 import jsp.order_service.client.CustomerClient;
 import jsp.order_service.dto.request.OrderItemRequest;
@@ -33,14 +34,13 @@ public class OrderService {
     public OrderResponse placeOrder(OrderRequest request) {
 
         // 1. Verify that the customer exists
-        try {
-            customerClient.getCustomerById(request.getCustomerId());
-        } catch (FeignException.NotFound ex) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Customer not found with ID: " + request.getCustomerId()
-            );
-        }
+    	try {
+    	    customerClient.getCustomerById(request.getCustomerId());
+    	} catch (FeignException.NotFound ex) {
+    	    throw new CustomerNotFoundException(
+    	            "Customer not found with ID: " + request.getCustomerId()
+    	    );
+    	}
 
         // 2. Convert request DTO into Order entity
         Order order = orderMapper.toEntity(request);
@@ -86,11 +86,10 @@ public class OrderService {
 		 // Get order by ID
 		 public OrderResponse getOrderById(Long id) {
 		
-		     Order order = orderRepository.findById(id)
-		             .orElseThrow(() -> new ResponseStatusException(
-		                     HttpStatus.NOT_FOUND,
-		                     "Order not found with ID: " + id
-		             ));
+			 Order order = orderRepository.findById(id)
+				        .orElseThrow(() -> new OrderNotFoundException(
+				                "Order not found with ID: " + id
+				        ));
 		
 		     return orderMapper.toResponse(order);
 		 }
@@ -99,14 +98,13 @@ public class OrderService {
 		public List<OrderResponse> getOrdersByCustomerId(Long customerId) {
 		
 		    // Verify customer exists through Customer Service
-		    try {
-		        customerClient.getCustomerById(customerId);
-		    } catch (FeignException.NotFound ex) {
-		        throw new ResponseStatusException(
-		                HttpStatus.NOT_FOUND,
-		                "Customer not found with ID: " + customerId
-		        );
-		    }
+			try {
+			    customerClient.getCustomerById(customerId);
+			} catch (FeignException.NotFound ex) {
+			    throw new CustomerNotFoundException(
+			            "Customer not found with ID: " + customerId
+			    );
+			}
 		
 		    // Fetch all orders belonging to this customer
 		    return orderRepository.findByCustomerId(customerId)
@@ -119,27 +117,24 @@ public class OrderService {
 		public OrderResponse updateOrderStatus(
 		        Long orderId, OrderStatus newStatus) {
 		
-		    Order order = orderRepository.findById(orderId)
-		            .orElseThrow(() -> new ResponseStatusException(
-		                    HttpStatus.NOT_FOUND,
-		                    "Order not found with ID: " + orderId
-		            ));
-		
+			Order order = orderRepository.findById(orderId)
+			        .orElseThrow(() -> new OrderNotFoundException(
+			                "Order not found with ID: " + orderId
+			        ));
+			
 		    // Prevent changing an already cancelled order
-		    if (order.getOrderStatus() == OrderStatus.CANCELLED) {
-		        throw new ResponseStatusException(
-		                HttpStatus.BAD_REQUEST,
-		                "Cancelled orders cannot be updated"
-		        );
-		    }
-		
-		    // Prevent changing a delivered order
-		    if (order.getOrderStatus() == OrderStatus.DELIVERED) {
-		        throw new ResponseStatusException(
-		                HttpStatus.BAD_REQUEST,
-		                "Delivered orders cannot be updated"
-		        );
-		    }
+			if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+			    throw new InvalidOrderException(
+			            "Cancelled orders cannot be updated"
+			    );
+			}
+
+			// Prevent changing a delivered order
+			if (order.getOrderStatus() == OrderStatus.DELIVERED) {
+			    throw new InvalidOrderException(
+			            "Delivered orders cannot be updated"
+			    );
+			}
 		
 		    order.setOrderStatus(newStatus);
 		
@@ -150,26 +145,23 @@ public class OrderService {
 		
 		public OrderResponse cancelOrder(Long orderId) {
 
-		    Order order = orderRepository.findById(orderId)
-		            .orElseThrow(() -> new ResponseStatusException(
-		                    HttpStatus.NOT_FOUND,
-		                    "Order not found with ID: " + orderId
-		            ));
+			Order order = orderRepository.findById(orderId)
+			        .orElseThrow(() -> new OrderNotFoundException(
+			                "Order not found with ID: " + orderId
+			        ));
 
-		    if (order.getOrderStatus() == OrderStatus.CANCELLED) {
-		        throw new ResponseStatusException(
-		                HttpStatus.BAD_REQUEST,
-		                "Order is already cancelled"
-		        );
-		    }
+			if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+			    throw new InvalidOrderException(
+			            "Order is already cancelled"
+			    );
+			}
 
-		    if (order.getOrderStatus() == OrderStatus.DELIVERED) {
-		        throw new ResponseStatusException(
-		                HttpStatus.BAD_REQUEST,
-		                "Delivered orders cannot be cancelled"
-		        );
-		    }
-
+			if (order.getOrderStatus() == OrderStatus.DELIVERED) {
+			    throw new InvalidOrderException(
+			            "Delivered orders cannot be cancelled"
+			    );
+			}
+			
 		    order.setOrderStatus(OrderStatus.CANCELLED);
 
 		    Order cancelledOrder = orderRepository.save(order);

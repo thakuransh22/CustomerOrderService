@@ -2,8 +2,8 @@ package jsp.customer_service.service;
 
 import java.util.List;
 
-import jsp.customer_service.dto.CustomerRequest;
-import jsp.customer_service.dto.CustomerResponse;
+import jsp.customer_service.dto.request.CustomerRequest;
+import jsp.customer_service.dto.response.CustomerResponse;
 
 public interface CustomerService {
 	

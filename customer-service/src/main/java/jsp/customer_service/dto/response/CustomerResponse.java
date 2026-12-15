@@ -1,4 +1,4 @@
-package jsp.customer_service.dto;
+package jsp.customer_service.dto.response;
 
 import java.time.LocalDateTime;
 import lombok.Getter;
