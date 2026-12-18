@@ -22,6 +22,11 @@ import jsp.order_service.repository.OrderRepository;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class OrderService {
@@ -82,6 +87,12 @@ public class OrderService {
 		             .map(orderMapper::toResponse)
 		             .toList();
 		 }
+		 
+		 public Page<OrderResponse> getAllOrdersPaginated(Pageable pageable) {
+
+			    return orderRepository.findAll(pageable)
+			            .map(orderMapper::toResponse);
+		}
 		
 		 // Get order by ID
 		 public OrderResponse getOrderById(Long id) {
@@ -113,6 +124,30 @@ public class OrderService {
 		            .toList();
 		}
 		
+		public Page<OrderResponse> getOrdersByCustomerIdPaginated(
+		        Long customerId, Pageable pageable) {
+
+		    // Verify customer exists through Customer Service
+		    try {
+		        customerClient.getCustomerById(customerId);
+		    } catch (FeignException.NotFound ex) {
+		        throw new CustomerNotFoundException(
+		                "Customer not found with ID: " + customerId
+		        );
+		    }
+
+		    return orderRepository.findByCustomerId(customerId, pageable)
+		            .map(orderMapper::toResponse);
+		}
+		
+		// Get orders by status
+		public List<OrderResponse> getOrdersByStatus(OrderStatus orderStatus) {
+
+		    return orderRepository.findByOrderStatus(orderStatus)
+		            .stream()
+		            .map(orderMapper::toResponse)
+		            .toList();
+		}
 
 		public OrderResponse updateOrderStatus(
 		        Long orderId, OrderStatus newStatus) {
@@ -141,6 +176,44 @@ public class OrderService {
 		    Order updatedOrder = orderRepository.save(order);
 		
 		    return orderMapper.toResponse(updatedOrder);
+		}
+		
+		public Page<OrderResponse> getOrdersByStatusPaginated(
+		        OrderStatus orderStatus, Pageable pageable) {
+
+		    return orderRepository.findByOrderStatus(orderStatus, pageable)
+		            .map(orderMapper::toResponse);
+		}
+		
+		public List<OrderResponse> getOrdersByDateRange(
+		        LocalDateTime startDate,
+		        LocalDateTime endDate) {
+
+		    if (startDate.isAfter(endDate)) {
+		        throw new InvalidOrderException(
+		                "Start date cannot be after end date");
+		    }
+
+		    return orderRepository
+		            .findByOrderDateBetween(startDate, endDate)
+		            .stream()
+		            .map(orderMapper::toResponse)
+		            .toList();
+		}
+		
+		public Page<OrderResponse> getOrdersByDateRangePaginated(
+		        LocalDateTime startDate,
+		        LocalDateTime endDate,
+		        Pageable pageable) {
+
+		    if (startDate.isAfter(endDate)) {
+		        throw new InvalidOrderException(
+		                "Start date cannot be after end date");
+		    }
+
+		    return orderRepository
+		            .findByOrderDateBetween(startDate, endDate, pageable)
+		            .map(orderMapper::toResponse);
 		}
 		
 		public OrderResponse cancelOrder(Long orderId) {

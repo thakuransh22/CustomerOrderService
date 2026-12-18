@@ -14,6 +14,9 @@ import jsp.customer_service.service.CustomerService;
 import jsp.customer_service.exception.CustomerNotFoundException;
 import jsp.customer_service.exception.DuplicateCustomerException;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -58,6 +61,13 @@ public class CustomerServiceImpl implements CustomerService {
                 .map(customerMapper::toResponse)
                 .toList();
     }
+    
+    @Override
+    public Page<CustomerResponse> getAllCustomersPaginated(Pageable pageable) {
+
+        return customerRepository.findAll(pageable)
+                .map(customerMapper::toResponse);
+    }
 
     @Override
     public CustomerResponse updateCustomer(Long id, CustomerRequest request) {
@@ -82,6 +92,61 @@ public class CustomerServiceImpl implements CustomerService {
         Customer updatedCustomer = customerRepository.save(customer);
 
         return customerMapper.toResponse(updatedCustomer);
+    }
+    
+    @Override
+    public List<CustomerResponse> searchCustomersByName(String name) {
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Search name cannot be empty");
+        }
+
+        return customerRepository
+                .findByNameContainingIgnoreCase(name.trim())
+                .stream()
+                .map(customerMapper::toResponse)
+                .toList();
+    }
+    
+    @Override
+    public Page<CustomerResponse> searchCustomersByNamePaginated(
+            String name, Pageable pageable) {
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Search name cannot be empty");
+        }
+
+        return customerRepository
+                .findByNameContainingIgnoreCase(name.trim(), pageable)
+                .map(customerMapper::toResponse);
+    }
+    
+    @Override
+    public List<CustomerResponse> searchCustomersByEmail(String email) {
+
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Email search cannot be empty");
+        }
+
+        return customerRepository
+                .findByEmailContainingIgnoreCase(email.trim())
+                .stream()
+                .map(customerMapper::toResponse)
+                .toList();
+    }
+
+    @Override
+    public List<CustomerResponse> searchCustomersByPhone(String phone) {
+
+        if (phone == null || phone.isBlank()) {
+            throw new IllegalArgumentException("Phone search cannot be empty");
+        }
+
+        return customerRepository
+                .findByPhoneContaining(phone.trim())
+                .stream()
+                .map(customerMapper::toResponse)
+                .toList();
     }
 
     @Override
