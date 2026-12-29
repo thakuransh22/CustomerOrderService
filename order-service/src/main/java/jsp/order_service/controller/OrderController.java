@@ -70,121 +70,151 @@ public class OrderController {
 	}
 
 	@GetMapping("/page")
-	public ResponseEntity<Page<OrderResponse>> getAllOrdersPaginated(
+	public ResponseEntity<ApiResponse<Page<OrderResponse>>> getAllOrdersPaginated(
 	        @RequestParam(defaultValue = "0") int page,
 	        @RequestParam(defaultValue = "10") int size,
 	        @RequestParam(defaultValue = "id") String sortBy,
 	        @RequestParam(defaultValue = "asc") String direction) {
-	
+
 	    if (page < 0) {
 	        throw new IllegalArgumentException("Page number cannot be negative");
 	    }
-	
+
 	    if (size < 1 || size > 100) {
 	        throw new IllegalArgumentException("Page size must be between 1 and 100");
 	    }
-	
+
 	    if (!List.of("id", "totalAmount", "orderStatus").contains(sortBy)) {
 	        throw new IllegalArgumentException("Invalid sorting field");
 	    }
-	
+
 	    Sort.Direction sortDirection;
-	
+
 	    try {
 	        sortDirection = Sort.Direction.fromString(direction);
 	    } catch (IllegalArgumentException ex) {
 	        throw new IllegalArgumentException(
 	                "Direction must be either asc or desc");
 	    }
-	
+
 	    Pageable pageable = PageRequest.of(
 	            page, size, Sort.by(sortDirection, sortBy));
-	
-	    return ResponseEntity.ok(
-	            orderService.getAllOrdersPaginated(pageable));
+
+	    Page<OrderResponse> orders =
+	            orderService.getAllOrdersPaginated(pageable);
+
+	    ApiResponse<Page<OrderResponse>> response = new ApiResponse<>(
+	            true,
+	            "Orders retrieved successfully",
+	            orders,
+	            LocalDateTime.now()
+	    );
+
+	    return ResponseEntity.ok(response);
 	}
 
 	
 	 // Get order by ID
-	 @GetMapping("/{id}")
-	 public ResponseEntity<OrderResponse> getOrderById(
-	         @PathVariable Long id) {
-	
-	     return ResponseEntity.ok(orderService.getOrderById(id));
-	 }
-	 
-	 // Get orders by customer ID
-	 @GetMapping("/customer/{customerId}")
-	 public ResponseEntity<List<OrderResponse>> getOrdersByCustomerId(
-	         @PathVariable Long customerId) {
+	@GetMapping("/{id}")
+	public ResponseEntity<ApiResponse<OrderResponse>> getOrderById(
+	        @PathVariable Long id) {
 
-	     return ResponseEntity.ok(
-	             orderService.getOrdersByCustomerId(customerId)
-	     );
-	 }
+	    OrderResponse order = orderService.getOrderById(id);
+
+	    ApiResponse<OrderResponse> response = new ApiResponse<>(
+	            true,
+	            "Order retrieved successfully",
+	            order,
+	            LocalDateTime.now()
+	    );
+
+	    return ResponseEntity.ok(response);
+	}
 	 
 
 	@GetMapping("/customer/{customerId}/page")
-	public ResponseEntity<Page<OrderResponse>> getOrdersByCustomerIdPaginated(
+	public ResponseEntity<ApiResponse<Page<OrderResponse>>> getOrdersByCustomerIdPaginated(
 	        @PathVariable Long customerId,
 	        @RequestParam(defaultValue = "0") int page,
 	        @RequestParam(defaultValue = "10") int size,
 	        @RequestParam(defaultValue = "id") String sortBy,
 	        @RequestParam(defaultValue = "asc") String direction) {
-	
+
 	    if (page < 0) {
 	        throw new IllegalArgumentException("Page number cannot be negative");
 	    }
-	
+
 	    if (size < 1 || size > 100) {
 	        throw new IllegalArgumentException("Page size must be between 1 and 100");
 	    }
-	
+
 	    if (!List.of("id", "totalAmount", "orderStatus").contains(sortBy)) {
 	        throw new IllegalArgumentException("Invalid sorting field");
 	    }
-	
+
 	    Sort.Direction sortDirection;
-	
+
 	    try {
 	        sortDirection = Sort.Direction.fromString(direction);
 	    } catch (IllegalArgumentException ex) {
 	        throw new IllegalArgumentException(
 	                "Direction must be either asc or desc");
 	    }
-	
+
 	    Pageable pageable = PageRequest.of(
 	            page, size, Sort.by(sortDirection, sortBy));
-	
-	    return ResponseEntity.ok(
-	            orderService.getOrdersByCustomerIdPaginated(
-	                    customerId, pageable));
+
+	    Page<OrderResponse> orders =
+	            orderService.getOrdersByCustomerIdPaginated(customerId, pageable);
+
+	    ApiResponse<Page<OrderResponse>> response = new ApiResponse<>(
+	            true,
+	            "Customer orders retrieved successfully",
+	            orders,
+	            LocalDateTime.now()
+	    );
+
+	    return ResponseEntity.ok(response);
 	}
 
 	 
-	 @PutMapping("/{orderId}/status")
-	 public ResponseEntity<OrderResponse> updateOrderStatus(
-	         @PathVariable Long orderId,
-	         @Valid @RequestBody OrderStatusRequest request) {
+	@PutMapping("/{orderId}/status")
+	public ResponseEntity<ApiResponse<OrderResponse>> updateOrderStatus(
+	        @PathVariable Long orderId,
+	        @Valid @RequestBody OrderStatusRequest request) {
 
-	     return ResponseEntity.ok(
-	             orderService.updateOrderStatus(
-	                     orderId, request.getOrderStatus()
-	             )
-	     );
-	 }
+	    OrderResponse order = orderService.updateOrderStatus(
+	            orderId, request.getOrderStatus());
+
+	    ApiResponse<OrderResponse> response = new ApiResponse<>(
+	            true,
+	            "Order status updated successfully",
+	            order,
+	            LocalDateTime.now()
+	    );
+
+	    return ResponseEntity.ok(response);
+	}
 	 
 	 @GetMapping("/status/{status}")
-	 public ResponseEntity<List<OrderResponse>> getOrdersByStatus(
+	 public ResponseEntity<ApiResponse<List<OrderResponse>>> getOrdersByStatus(
 	         @PathVariable OrderStatus status) {
 
-	     return ResponseEntity.ok(
-	             orderService.getOrdersByStatus(status)
+	     List<OrderResponse> orders =
+	             orderService.getOrdersByStatus(status);
+
+	     ApiResponse<List<OrderResponse>> response = new ApiResponse<>(
+	             true,
+	             "Orders filtered by status retrieved successfully",
+	             orders,
+	             LocalDateTime.now()
 	     );
+
+	     return ResponseEntity.ok(response);
 	 }
 	 
 	 @GetMapping("/status/{status}/page")
-	 public ResponseEntity<Page<OrderResponse>> getOrdersByStatusPaginated(
+	 public ResponseEntity<ApiResponse<Page<OrderResponse>>> getOrdersByStatusPaginated(
 	         @PathVariable OrderStatus status,
 	         @RequestParam(defaultValue = "0") int page,
 	         @RequestParam(defaultValue = "10") int size,
@@ -205,12 +235,21 @@ public class OrderController {
 	     Pageable pageable = PageRequest.of(
 	             page, size, Sort.by(sortDirection, sortBy));
 
-	     return ResponseEntity.ok(
-	             orderService.getOrdersByStatusPaginated(status, pageable));
+	     Page<OrderResponse> orders =
+	             orderService.getOrdersByStatusPaginated(status, pageable);
+
+	     ApiResponse<Page<OrderResponse>> response = new ApiResponse<>(
+	             true,
+	             "Filtered orders retrieved successfully",
+	             orders,
+	             LocalDateTime.now()
+	     );
+
+	     return ResponseEntity.ok(response);
 	 }
 	 
 	 @GetMapping("/date-range")
-	 public ResponseEntity<List<OrderResponse>> getOrdersByDateRange(
+	 public ResponseEntity<ApiResponse<List<OrderResponse>>> getOrdersByDateRange(
 	         @RequestParam
 	         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
 	         LocalDateTime startDate,
@@ -219,12 +258,21 @@ public class OrderController {
 	         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
 	         LocalDateTime endDate) {
 
-	     return ResponseEntity.ok(
-	             orderService.getOrdersByDateRange(startDate, endDate));
+	     List<OrderResponse> orders =
+	             orderService.getOrdersByDateRange(startDate, endDate);
+
+	     ApiResponse<List<OrderResponse>> response = new ApiResponse<>(
+	             true,
+	             "Orders within date range retrieved successfully",
+	             orders,
+	             LocalDateTime.now()
+	     );
+
+	     return ResponseEntity.ok(response);
 	 }
 	 
 	 @GetMapping("/date-range/page")
-	 public ResponseEntity<Page<OrderResponse>> getOrdersByDateRangePaginated(
+	 public ResponseEntity<ApiResponse<Page<OrderResponse>>> getOrdersByDateRangePaginated(
 	         @RequestParam
 	         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
 	         LocalDateTime startDate,
@@ -252,18 +300,34 @@ public class OrderController {
 	     Pageable pageable = PageRequest.of(
 	             page, size, Sort.by(sortDirection, sortBy));
 
-	     return ResponseEntity.ok(
+	     Page<OrderResponse> orders =
 	             orderService.getOrdersByDateRangePaginated(
-	                     startDate, endDate, pageable));
+	                     startDate, endDate, pageable);
+
+	     ApiResponse<Page<OrderResponse>> response = new ApiResponse<>(
+	             true,
+	             "Paginated date-range orders retrieved successfully",
+	             orders,
+	             LocalDateTime.now()
+	     );
+
+	     return ResponseEntity.ok(response);
 	 }
 	 
 	 @PutMapping("/{orderId}/cancel")
-	 public ResponseEntity<OrderResponse> cancelOrder(
+	 public ResponseEntity<ApiResponse<OrderResponse>> cancelOrder(
 	         @PathVariable Long orderId) {
 
-	     return ResponseEntity.ok(
-	             orderService.cancelOrder(orderId)
+	     OrderResponse order = orderService.cancelOrder(orderId);
+
+	     ApiResponse<OrderResponse> response = new ApiResponse<>(
+	             true,
+	             "Order cancelled successfully",
+	             order,
+	             LocalDateTime.now()
 	     );
+
+	     return ResponseEntity.ok(response);
 	 }
 
 }
